@@ -43,12 +43,28 @@ let gravity = 0.20; //further reduced gravity for even easier control
 let gameOver = false;
 let score = 0;
 let coinScore = 0;
+let lastTouchTime = 0;
 
 window.onload = function() {
     board = document.getElementById("board");
-    board.height = boardHeight;
-    board.width = boardWidth;
-    context = board.getContext("2d"); //used for drawing on the board
+    
+    // Mobile optimization: Set canvas size properly
+    const dpr = window.devicePixelRatio || 1;
+    const rect = board.getBoundingClientRect();
+    
+    // Set actual canvas size for mobile
+    board.width = boardWidth * dpr;
+    board.height = boardHeight * dpr;
+    
+    // Scale canvas back down using CSS
+    board.style.width = boardWidth + 'px';
+    board.style.height = boardHeight + 'px';
+    
+    context = board.getContext("2d");
+    context.scale(dpr, dpr); // Scale context for high DPI displays
+    
+    // Optimize canvas for mobile performance
+    context.imageSmoothingEnabled = false;
 
     //draw flappy bird
     // context.fillStyle = "green";
@@ -75,14 +91,27 @@ window.onload = function() {
     setInterval(placeCoins, 2000); //spawn coins every 2 seconds
     document.addEventListener("keydown", moveBird);
     
-    // Add touch controls for mobile
-    document.addEventListener("touchstart", handleTouch);
+    // Optimized touch controls for mobile
+    document.addEventListener("touchstart", handleTouch, { passive: false });
+    document.addEventListener("touchend", handleTouch, { passive: false });
     document.addEventListener("click", handleTouch);
     
-    // Prevent scrolling on mobile
+    // Prevent all unwanted mobile behaviors
     document.addEventListener("touchmove", function(e) {
         e.preventDefault();
     }, { passive: false });
+    
+    document.addEventListener("gesturestart", function(e) {
+        e.preventDefault();
+    });
+    
+    document.addEventListener("gesturechange", function(e) {
+        e.preventDefault();
+    });
+    
+    document.addEventListener("gestureend", function(e) {
+        e.preventDefault();
+    });
 }
 
 function update() {
@@ -189,6 +218,19 @@ function placePipes() {
 
 function handleTouch(e) {
     e.preventDefault();
+    e.stopPropagation();
+    
+    // Prevent double-tap zoom on mobile
+    if (e.type === 'touchend') {
+        return;
+    }
+    
+    // Add slight delay to prevent multiple rapid touches
+    if (Date.now() - lastTouchTime < 100) {
+        return;
+    }
+    lastTouchTime = Date.now();
+    
     jump();
 }
 
