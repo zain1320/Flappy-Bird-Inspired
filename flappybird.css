@@ -31,7 +31,5 @@ body {
     height: 640px;
     max-width: 90vw;
     max-height: 90vh;
-    image-rendering: pixelated;
-    image-rendering: -moz-crisp-edges;
-    image-rendering: crisp-edges;
+    image-rendering: auto;
 }

@@ -36,7 +36,7 @@ let coinWidth = 50;
 let coinHeight = 50;
 
 //physics
-let velocityX = -1.5; //pipes moving left speed (reduced for easier gameplay)
+let velocityX = -2.5; //pipes moving left speed (increased for faster gameplay)
 let velocityY = 0; //bird jump speed
 let gravity = 0.20; //further reduced gravity for even easier control
 
@@ -54,8 +54,9 @@ window.onload = function() {
     
     context = board.getContext("2d");
     
-    // Optimize canvas for mobile performance without breaking coordinates
-    context.imageSmoothingEnabled = false;
+    // Enable smooth rendering for better character graphics
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
 
     //draw flappy bird
     // context.fillStyle = "green";
