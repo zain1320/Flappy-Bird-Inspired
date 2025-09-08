@@ -48,22 +48,13 @@ let lastTouchTime = 0;
 window.onload = function() {
     board = document.getElementById("board");
     
-    // Mobile optimization: Set canvas size properly
-    const dpr = window.devicePixelRatio || 1;
-    const rect = board.getBoundingClientRect();
-    
-    // Set actual canvas size for mobile
-    board.width = boardWidth * dpr;
-    board.height = boardHeight * dpr;
-    
-    // Scale canvas back down using CSS
-    board.style.width = boardWidth + 'px';
-    board.style.height = boardHeight + 'px';
+    // Set canvas size normally (keep original coordinate system)
+    board.width = boardWidth;
+    board.height = boardHeight;
     
     context = board.getContext("2d");
-    context.scale(dpr, dpr); // Scale context for high DPI displays
     
-    // Optimize canvas for mobile performance
+    // Optimize canvas for mobile performance without breaking coordinates
     context.imageSmoothingEnabled = false;
 
     //draw flappy bird
