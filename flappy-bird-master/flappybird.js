@@ -6,8 +6,8 @@ let boardHeight = 640;
 let context;
 
 //bird
-let birdWidth = 48; //increased size for better visibility
-let birdHeight = 36;
+let birdWidth = 70; //made extra big for maximum visibility
+let birdHeight = 52;
 let birdX = boardWidth/8;
 let birdY = boardHeight/2;
 let birdImg;
@@ -74,6 +74,15 @@ window.onload = function() {
     setInterval(placePipes, 1500); //every 1.5 seconds
     setInterval(placeCoins, 2000); //spawn coins every 2 seconds
     document.addEventListener("keydown", moveBird);
+    
+    // Add touch controls for mobile
+    document.addEventListener("touchstart", handleTouch);
+    document.addEventListener("click", handleTouch);
+    
+    // Prevent scrolling on mobile
+    document.addEventListener("touchmove", function(e) {
+        e.preventDefault();
+    }, { passive: false });
 }
 
 function update() {
@@ -155,7 +164,7 @@ function placePipes() {
     // 0 -> -128 (pipeHeight/4)
     // 1 -> -128 - 256 (pipeHeight/4 - pipeHeight/2) = -3/4 pipeHeight
     let randomPipeY = pipeY - pipeHeight/4 - Math.random()*(pipeHeight/2);
-    let openingSpace = board.height/3; // increased gap between candles
+    let openingSpace = board.height/2.5; // even bigger gap for larger character
 
     let topPipe = {
         img : topPipeImg,
@@ -178,20 +187,29 @@ function placePipes() {
     pipeArray.push(bottomPipe);
 }
 
+function handleTouch(e) {
+    e.preventDefault();
+    jump();
+}
+
 function moveBird(e) {
     if (e.code == "Space" || e.code == "ArrowUp" || e.code == "KeyX") {
-        //jump
-        velocityY = -6; //balanced jump strength
+        jump();
+    }
+}
 
-        //reset game
-        if (gameOver) {
-            bird.y = birdY;
-            pipeArray = [];
-            coinArray = [];
-            score = 0;
-            coinScore = 0;
-            gameOver = false;
-        }
+function jump() {
+    //jump
+    velocityY = -6; //balanced jump strength
+
+    //reset game
+    if (gameOver) {
+        bird.y = birdY;
+        pipeArray = [];
+        coinArray = [];
+        score = 0;
+        coinScore = 0;
+        gameOver = false;
     }
 }
 
@@ -200,16 +218,46 @@ function placeCoins() {
         return;
     }
 
-    let randomCoinY = Math.random() * (boardHeight - coinHeight - 100) + 50; // Random Y position with margins
+    let safeY;
+    let attempts = 0;
+    let maxAttempts = 20;
+    
+    // Try to find a safe Y position that doesn't collide with pipes
+    do {
+        safeY = Math.random() * (boardHeight - coinHeight - 100) + 50;
+        attempts++;
+    } while (isCoinCollidingWithPipes(boardWidth, safeY) && attempts < maxAttempts);
+    
+    // If we couldn't find a safe spot after many attempts, place it in center area
+    if (attempts >= maxAttempts) {
+        safeY = boardHeight / 2 - coinHeight / 2;
+    }
     
     let coin = {
         img: coinImg,
         x: boardWidth,
-        y: randomCoinY,
+        y: safeY,
         width: coinWidth,
         height: coinHeight
     };
     coinArray.push(coin);
+}
+
+function isCoinCollidingWithPipes(coinX, coinY) {
+    // Check if coin would collide with any existing pipes
+    for (let i = 0; i < pipeArray.length; i++) {
+        let pipe = pipeArray[i];
+        // Add safety margin around pipes (50px buffer)
+        let safetyMargin = 50;
+        
+        if (coinX < pipe.x + pipe.width + safetyMargin && 
+            coinX + coinWidth > pipe.x - safetyMargin &&
+            coinY < pipe.y + pipe.height + safetyMargin && 
+            coinY + coinHeight > pipe.y - safetyMargin) {
+            return true; // Collision detected
+        }
+    }
+    return false; // No collision
 }
 
 function detectCoinCollision(bird, coin) {
@@ -220,12 +268,20 @@ function detectCoinCollision(bird, coin) {
 }
 
 function detectCollision(a, b) {
-    // Make collision more forgiving by reducing effective candle width
-    let effectiveWidth = b.width * 0.6; // Use only 60% of candle width for collision
+    // Make collision much more forgiving for bigger character
+    let effectiveWidth = b.width * 0.5; // Use only 50% of candle width for collision
+    let effectiveHeight = b.height * 0.8; // Use only 80% of candle height
     let widthOffset = (b.width - effectiveWidth) / 2; // Center the collision area
+    let heightOffset = (b.height - effectiveHeight) / 2;
     
-    return a.x < b.x + effectiveWidth + widthOffset &&   
-           a.x + a.width > b.x + widthOffset &&   
-           a.y < b.y + b.height &&  
-           a.y + a.height > b.y;    
+    // Also make the character's collision box smaller
+    let characterWidth = a.width * 0.7; // Use only 70% of character width
+    let characterHeight = a.height * 0.7; // Use only 70% of character height
+    let characterWidthOffset = (a.width - characterWidth) / 2;
+    let characterHeightOffset = (a.height - characterHeight) / 2;
+    
+    return (a.x + characterWidthOffset) < (b.x + effectiveWidth + widthOffset) &&   
+           (a.x + characterWidthOffset + characterWidth) > (b.x + widthOffset) &&   
+           (a.y + characterHeightOffset) < (b.y + effectiveHeight + heightOffset) &&  
+           (a.y + characterHeightOffset + characterHeight) > (b.y + heightOffset);    
 }
